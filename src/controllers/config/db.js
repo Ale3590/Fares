@@ -1,24 +1,29 @@
 // backend/src/controllers/config/db.js
 const { Pool } = require('pg');
-require('dotenv').config(); // Carga variables del .env
+require('dotenv').config();
 
-// Pool de conexiones
-const pool = new Pool({
-  user: process.env.DB_USER || 'postgres',
-  host: process.env.DB_HOST || 'localhost',
-  database: process.env.DB_NAME || 'BD_ERP',
-  password: process.env.DB_PASSWORD || 'Admin',
-  port: Number(process.env.DB_PORT) || 5432,
-  max: 20,               // Máximo de conexiones
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 5000, // 5 segundos para conectar
-});
+let pool;
 
-// Logs de pool
-pool.on('connect', () => console.log('✅ Nueva conexión DB establecida'));
-pool.on('error', (err) => console.error('❌ Error pool DB:', err));
+if (process.env.DATABASE_URL) {
+  // 🔹 Conexión para Render/Producción (usa Neon)
+  pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: { rejectUnauthorized: false }, // importante para Neon
+  });
+  console.log('🌐 Usando conexión DATABASE_URL (Render/Neon)');
+} else {
+  // 🔹 Conexión local
+  pool = new Pool({
+    user: process.env.DB_USER || 'postgres',
+    host: process.env.DB_HOST || 'localhost',
+    database: process.env.DB_NAME || 'BD_ERP',
+    password: process.env.DB_PASSWORD || 'Admin',
+    port: Number(process.env.DB_PORT) || 5432,
+  });
+  console.log('💻 Usando conexión local (Postgres local)');
+}
 
-// Test de conexión al iniciar
+// Prueba de conexión
 (async () => {
   try {
     const client = await pool.connect();
